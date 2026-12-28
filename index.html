@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>오늘의 음식궁합 — 음식 60종 · 3화면 미니앱</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg-l: #f3f5f8; --bg-d: #10141a;
+    --card-l: #ffffff; --card-d: #181e27;
+    --sub-l: #eaeff5; --sub-d: #222a36;
+    --ink-l: #191f28; --ink-d: #eff2f7;
+    --muted-l: #6b7684; --muted-d: #9aa5b5;
+    --border-l: #e2e8f0; --border-d: #2b3444;
+    --brand-l: #3182f6; --brand-d: #5c9dff;
+    --wood: #20a065; --fire: #e8524a; --earth: #d98b1e; --metal: #64748b; --water: #2b7de9;
+
+    --bg: var(--bg-l); --card: var(--card-l); --sub: var(--sub-l);
+    --ink: var(--ink-l); --muted: var(--muted-l); --border: var(--border-l);
+    --brand: var(--brand-l);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: var(--bg-d); --card: var(--card-d); --sub: var(--sub-d);
+      --ink: var(--ink-d); --muted: var(--muted-d); --border: var(--border-d);
+      --brand: var(--brand-d);
+    }
+  }
+  @supports (color: light-dark(white, black)) {
+    :root {
+      --bg: light-dark(var(--bg-l), var(--bg-d));
+      --card: light-dark(var(--card-l), var(--card-d));
+      --sub: light-dark(var(--sub-l), var(--sub-d));
+      --ink: light-dark(var(--ink-l), var(--ink-d));
+      --muted: light-dark(var(--muted-l), var(--muted-d));
+      --border: light-dark(var(--border-l), var(--border-d));
+      --brand: light-dark(var(--brand-l), var(--brand-d));
+    }
+  }
+  html { accent-color: var(--brand); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink);
+    font-family: "Noto Sans CJK KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.55;
+  }
+  .app {
+    max-width: 500px; margin: 0 auto; min-height: 100dvh;
+    padding: 16px 16px 40px; display: flex; flex-direction: column;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+  }
+  .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
+  .pill-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .stepper {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px;
+  }
+  .step {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 6px; text-align: center; font-size: 12px; color: var(--muted); font-weight: 600;
+  }
+  .step.active {
+    background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700;
+  }
+  .step.done {
+    border-color: var(--brand); color: var(--brand);
+  }
+  .screen { display: none; animation: fadeIn 0.2s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+    padding: 22px 20px; margin-bottom: 14px;
+  }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.03em; line-height: 1.35; }
+  .sub { margin: 0 0 18px; font-size: 13.5px; color: var(--muted); }
+  .lbl { display: block; font-size: 13px; font-weight: 700; margin-bottom: 7px; }
+  input[type="text"], input[type="date"] {
+    width: 100%; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+    font-size: 15px; font-family: inherit;
+  }
+  .field { margin-bottom: 16px; }
+  .chip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: var(--sub); border: 1.5px solid transparent; color: var(--ink);
+    padding: 9px 13px; border-radius: 12px; font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: all 0.14s;
+  }
+  .chip.on {
+    border-color: var(--brand); background: color-mix(in srgb, var(--brand) 14%, var(--card));
+    color: var(--brand);
+  }
+  .cta {
+    width: 100%; background: var(--brand); color: #fff; border: 0;
+    padding: 15px; border-radius: 14px; font-size: 15.5px; font-weight: 800;
+    cursor: pointer; font-family: inherit;
+  }
+  .cta:active { transform: scale(0.99); }
+  .cta-sub {
+    width: 100%; background: var(--sub); color: var(--ink); border: 1px solid var(--border);
+    padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .elem-box {
+    background: var(--sub); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
+  }
+  .elem-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .elem-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; color: #fff;
+  }
+  .bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+  .ebar { text-align: center; font-size: 11px; color: var(--muted); }
+  .ebar-track { height: 6px; border-radius: 99px; background: var(--card); overflow: hidden; margin-top: 4px; }
+  .ebar-fill { height: 100%; border-radius: 99px; }
+  .food-card {
+    background: var(--card); border: 2px solid var(--border); border-radius: 16px;
+    padding: 16px; margin-bottom: 10px; cursor: pointer; transition: border-color 0.14s;
+  }
+  .food-card.picked { border-color: var(--brand); }
+  .fc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .fc-rank { font-size: 12px; font-weight: 800; color: var(--brand); }
+  .fc-score { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .fc-name { font-size: 18px; font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .fc-reason { font-size: 13.5px; color: var(--ink); margin-bottom: 6px; }
+  .fc-tip { font-size: 12.5px; color: var(--muted); background: var(--sub); padding: 8px 10px; border-radius: 10px; }
+  .share-canvas-wrap {
+    text-align: center; background: var(--sub); border-radius: 16px; padding: 12px; margin-bottom: 14px;
+  }
+  .share-canvas-wrap canvas {
+    width: 100%; max-width: 360px; height: auto; border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18); display: block; margin: 0 auto;
+  }
+  dialog {
+    max-width: 480px; width: calc(100% - 24px); border-radius: 18px;
+    border: 1px solid var(--border); background: var(--card); color: var(--ink);
+    padding: 20px;
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.52); }
+  .dex-group { margin-bottom: 12px; }
+  .dex-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .dex-chip { font-size: 12px; padding: 4px 8px; border-radius: 8px; background: var(--sub); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand-title">오늘의 음식궁합 <span style="color:var(--brand);">60</span></div>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="pill-btn" onclick="openDex()">음식 60종 도감</button>
+      <a href="./menu-roulette.html" class="pill-btn" style="text-decoration:none;">메뉴 룰렛 →</a>
+    </div>
+  </div>
+
+  <nav class="stepper" aria-label="진행 단계">
+    <div id="st-1" class="step active">1. 입력</div>
+    <div id="st-2" class="step">2. 음식 3가지</div>
+    <div id="st-3" class="step">3. 공유 카드</div>
+  </nav>
+
+  <!-- 화면 1: 입력 -->
+  <section id="scr-1" class="screen active">
+    <div class="card">
+      <h1>오늘 내 몸과 기운에<br/>딱 맞는 음식 3가지는?</h1>
+      <p class="sub">생년월일 오행 기운과 오늘 컨디션을 조합해 음식 60종 가운데 가장 잘 맞는 3가지를 골라 드립니다.</p>
+
+      <div class="field">
+        <label class="lbl" for="uName">닉네임 또는 이름 (공유 카드 표시)</label>
+        <input id="uName" type="text" maxlength="12" placeholder="예: 금천" value="금천" />
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="uBirth">생년월일 (양력)</label>
+        <input id="uBirth" type="date" value="1990-05-15" />
+      </div>
+
+      <div class="field">
+        <span class="lbl">지금 내 컨디션 · 기분</span>
+        <div class="chip-grid" id="moodChips"></div>
+      </div>
+
+      <div class="field" style="margin-bottom:0;">
+        <span class="lbl">어느 끼니인가요?</span>
+        <div class="chip-grid" id="mealChips"></div>
+      </div>
+    </div>
+    <button type="button" class="cta" onclick="runMatch(0)">오늘의 음식 3가지 보기</button>
+  </section>
+
+  <!-- 화면 2: 음식 3가지 -->
+  <section id="scr-2" class="screen" aria-live="polite">
+    <div class="elem-box">
+      <div class="elem-row">
+        <div>
+          <div style="font-size:12px;color:var(--muted);" id="todayLabel"></div>
+          <div style="font-size:15px;font-weight:800;margin-top:2px;" id="elemSummary"></div>
+        </div>
+        <span id="needBadge" class="elem-badge"></span>
+      </div>
+      <div class="bars" id="elemBars"></div>
+    </div>
+
+    <div style="font-size:12.5px;color:var(--muted);margin:0 4px 8px;">마음에 드는 음식 하나를 탭하면 공유 카드 대표 메뉴로 들어갑니다.</div>
+    <div id="foodList"></div>
+
+    <button type="button" class="cta" onclick="goShare()">공유 카드 만들기 →</button>
+    <div class="btn-pair">
+      <button type="button" class="cta-sub" onclick="reroll()">다른 3가지 조합</button>
+      <button type="button" class="cta-sub" onclick="goScreen(1)">← 다시 입력</button>
+    </div>
+  </section>
+
+  <!-- 화면 3: 공유 카드 -->
+  <section id="scr-3" class="screen">
+    <div class="card" style="padding:16px;">
+      <div class="share-canvas-wrap">
+        <canvas id="shareCanvas" width="1080" height="1350"></canvas>
+      </div>
+      <button type="button" class="cta" onclick="downloadPng()">공유 카드 PNG 이미지 저장</button>
+      <div class="btn-pair">
+        <button type="button" class="cta-sub" id="copyTxtBtn" onclick="copyShareText()">카톡 텍스트 복사</button>
+        <button type="button" class="cta-sub" onclick="goScreen(2)">← 음식 다시 고르기</button>
+      </div>
+      <button type="button" class="cta-sub" style="margin-top:8px;" onclick="goScreen(1)">처음으로 (화면 1)</button>
+    </div>
+  </section>
+</div>
+
+<dialog id="dexDialog">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <strong style="font-size:16px;">오늘의 음식궁합 60종 도감</strong>
+    <button type="button" class="pill-btn" onclick="document.getElementById('dexDialog').close()">닫기</button>
+  </div>
+  <div id="dexBody" style="max-height:65dvh;overflow-y:auto;"></div>
+</dialog>
+
+<script>
+const ELEMS = {
+  wood:  { k: "목(木)", label: "푸른 생기 · 순환", color: "#20a065", desc: "막힌 기운을 풀고 상큼하게 순환을 돕는 날" },
+  fire:  { k: "화(火)", label: "열기 · 활력 충전", color: "#e8524a", desc: "쳐진 컨디션에 따뜻한 불씨와 활력을 더하는 날" },
+  earth: { k: "토(土)", label: "중심 · 속 편안함", color: "#d98b1e", desc: "지친 속을 부드럽게 감싸고 균형을 잡는 날" },
+  metal: { k: "금(金)", label: "맑음 · 깔끔한 정리", color: "#64748b", desc: "군더더기 없이 담백하고 명쾌한 에너지가 필요한 날" },
+  water: { k: "수(水)", label: "윤기 · 깊은 회복", color: "#2b7de9", desc: "마른 에너지를 촉촉하게 채우고 기력을 보충하는 날" }
+};
+
+// 5기운 × 12종 = 정확히 60종 음식 데이터베이스
+const FOODS_60 = [
+  // 목(木) 12종
+  { e:"wood", n:"산채 비빔밥", r:"다채로운 나물과 고소한 참기름이 막힌 기운을 부드럽게 틔워 줍니다.", t:"고추장은 평소보다 반 스푼 덜고 나물 향을 살려 보세요.", m:["아침","점심","저녁"] },
+  { e:"wood", n:"보리밥 정식", r:"구수한 보리와 제철 나물이 오후 나른함을 가볍게 덜어 줍니다.", t:"된장국을 곁들이면 속이 훨씬 편안합니다.", m:["점심","저녁"] },
+  { e:"wood", n:"제육 쌈밥", r:"신선한 잎채소와 단백질의 균형으로 지친 몸에 생기를 불어넣습니다.", t:"상추와 깻잎을 2장 겹쳐 먹으면 향이 배가됩니다.", m:["점심","저녁"] },
+  { e:"wood", n:"평양 물냉면", r:"시원한 육수와 메밀 면발이 답답한 머리를 맑게 식혀 줍니다.", t:"식초는 살짝만 더해 육수 본연의 맛을 즐겨 보세요.", m:["점심","저녁"] },
+  { e:"wood", n:"미나리 삼겹살", r:"향긋한 미나리가 기름기를 잡아 주며 활력과 순환을 함께 챙깁니다.", t:"미나리는 불을 줄이고 숨만 살짝 죽여 드세요.", m:["저녁","야식"] },
+  { e:"wood", n:"시래기 된장국", r:"식이섬유 풍부한 시래기가 속을 가볍게 비우고 안정감을 줍니다.", t:"들깻가루 한 스푼을 넣으면 고소함이 살아납니다.", m:["아침","점심","저녁"] },
+  { e:"wood", n:"소고기 샤브샤브", r:"채소를 듬뿍 익혀 먹어 부담 없이 에너지를 끌어올리는 메뉴입니다.", t:"채소를 먼저 건져 먹으면 혈당 부담이 줄어듭니다.", m:["점심","저녁"] },
+  { e:"wood", n:"월남쌈", r:"아삭한 채소와 상큼한 소스가 지루한 입맛을 단번에 깨워 줍니다.", t:"땅콩소스와 피시소스를 번갈아 찍어 보세요.", m:["점심","저녁"] },
+  { e:"wood", n:"연어 포케", r:"가볍지만 영양 밀도가 높아 집중력이 필요한 날 최적의 궁합입니다.", t:"현미밥 반 공기 옵션으로 오후 졸음을 줄여 보세요.", m:["아침","점심","저녁"] },
+  { e:"wood", n:"도토리묵밥", r:"부드러운 묵과 시원한 육수가 과식 뒤 속을 차분히 달래 줍니다.", t:"김가루와 신김치 고명이 맛의 중심을 잡아 줍니다.", m:["점심","저녁"] },
+  { e:"wood", n:"판메밀 소바", r:"깔끔한 메밀 향과 무즙이 복잡한 생각을 산뜻하게 정리해 줍니다.", t:"와사비는 면에 살짝 얹어 먹는 쪽이 향이 좋습니다.", m:["점심","저녁"] },
+  { e:"wood", n:"바질 샐러드 파스타", r:"허브 향과 차가운 면발이 산뜻한 기분 전환을 만들어 줍니다.", t:"레몬즙 몇 방울을 더하면 끝맛이 개운합니다.", m:["점심","저녁"] },
+
+  // 화(火) 12종
+  { e:"fire", n:"국물 떡볶이", r:"매콤달콤한 온기가 답답한 스트레스를 한 번에 털어 내 줍니다.", t:"삶은 달걀이나 어묵을 함께 먹으면 속 부담이 덜합니다.", m:["점심","저녁","야식"] },
+  { e:"fire", n:"불향 제육볶음", r:"화끈한 불맛과 든든한 밥 한 공기가 처진 텐션을 끌어올립니다.", t:"양파와 대파를 넉넉히 집어 함께 드세요.", m:["점심","저녁"] },
+  { e:"fire", n:"돼지 김치찌개", r:"칼칼하고 깊은 국물이 지친 하루의 중심을 단단히 잡아 줍니다.", t:"두부와 대파를 먼저 건져 먹으면 속이 따뜻해집니다.", m:["아침","점심","저녁"] },
+  { e:"fire", n:"해물 짬뽕", r:"얼큰한 국물과 불향이 막힌 기운을 시원하게 뚫어 줍니다.", t:"국물은 절반만 남기고 건더기 위주로 즐겨 보세요.", m:["점심","저녁"] },
+  { e:"fire", n:"마라탕", r:"알싸한 향신료가 기분을 확 환기해 주는 강렬한 리프레시 메뉴입니다.", t:"청경채·목이버섯·두부피를 듬뿍 담으면 균형이 좋습니다.", m:["점심","저녁","야식"] },
+  { e:"fire", n:"춘천 닭갈비", r:"달콤매콤한 양념과 고구마·양배추가 기분 좋은 포만감을 줍니다.", t:"볶음밥까지 욕심내지 않고 쌈 채소를 곁들이면 깔끔합니다.", m:["점심","저녁"] },
+  { e:"fire", n:"매콤 낙지볶음", r:"쫄깃한 낙지와 매운 양념이 지친 체력에 즉각 불씨를 붙입니다.", t:"콩나물을 듬뿍 섞어 아삭한 식감을 살려 보세요.", m:["점심","저녁"] },
+  { e:"fire", n:"뚝배기 불고기", r:"달큰하고 따뜻한 국물 불고기가 남녀노소 기운을 돋워 줍니다.", t:"당면이 불기 전에 먼저 건져 드시면 딱 좋습니다.", m:["아침","점심","저녁"] },
+  { e:"fire", n:"얼큰 육개장", r:"대파와 고사리가 듬뿍 들어간 붉은 국물이 피로를 화끈하게 녹입니다.", t:"밥은 한 번에 말지 말고 반씩 나눠 드세요.", m:["아침","점심","저녁"] },
+  { e:"fire", n:"매운 돈코츠 라멘", r:"진한 국물과 알싸한 고추기름이 짧은 시간 안에 기운을 채워 줍니다.", t:"숙주와 파 토핑을 추가하면 느끼함이 잡힙니다.", m:["점심","저녁","야식"] },
+  { e:"fire", n:"직화 쭈꾸미 볶음", r:"강한 불맛과 쫄깃한 식감이 무기력한 날의 리듬을 바꿔 줍니다.", t:"무생채와 김에 싸 먹으면 매운맛이 부드러워집니다.", m:["점심","저녁","야식"] },
+  { e:"fire", n:"의정부 부대찌개", r:"풍성한 재료와 칼칼한 국물이 여럿이 나누기에도 혼자 먹기에도 든든합니다.", t:"라면사리는 반 개만 넣어도 충분히 풍성합니다.", m:["점심","저녁"] },
+
+  // 토(土) 12종
+  { e:"earth", n:"차돌 된장찌개", r:"구수한 발효 된장과 고소한 차돌이 흔들린 컨디션을 안정시켜 줍니다.", t:"애호박과 두부를 넉넉히 떠 밥에 비벼 드세요.", m:["아침","점심","저녁"] },
+  { e:"earth", n:"왕 갈비탕", r:"맑고 깊은 육수와 부드러운 고기가 허전한 속을 든든하게 채웁니다.", t:"대파를 듬뿍 올리고 깍두기 국물을 살짝 곁들이세요.", m:["아침","점심","저녁"] },
+  { e:"earth", n:"사골 설렁탕", r:"부드럽고 자극 없는 흰 국물이 예민해진 위장을 편안히 감싸 줍니다.", t:"소금 간은 평소보다 약간 싱겁게 시작해 보세요.", m:["아침","점심","저녁"] },
+  { e:"earth", n:"한방 삼계탕", r:"인삼·대추·찹쌀의 따뜻한 기운이 바닥난 체력을 천천히 끌어올립니다.", t:"국물을 먼저 두 숟가락 마셔 속을 데운 뒤 드세요.", m:["점심","저녁"] },
+  { e:"earth", n:"순대국밥", r:"들깻가루와 뜨거운 국물이 바쁜 하루의 허기를 확실히 달래 줍니다.", t:"부추를 듬뿍 얹고 새우젓으로 깔끔하게 간하세요.", m:["아침","점심","저녁","야식"] },
+  { e:"earth", n:"뼈해장국 · 감자탕", r:"우거지와 푹 고은 등뼈가 묵직한 포만감과 안정감을 줍니다.", t:"들깨 향을 살리고 겨자소스에 고기를 찍어 드세요.", m:["점심","저녁","야식"] },
+  { e:"earth", n:"일본식 카레라이스", r:"노란 강황의 따뜻한 향신료가 속을 데우고 기분을 차분하게 만듭니다.", t:"반숙 계란프라이 하나를 올리면 부드러움이 배가됩니다.", m:["점심","저녁"] },
+  { e:"earth", n:"부드러운 오므라이스", r:"포근한 계란 이불과 달콤한 소스가 긴장된 하루를 부드럽게 풀어 줍니다.", t:"피클이나 샐러드를 곁들이면 끝까지 물리지 않습니다.", m:["점심","저녁"] },
+  { e:"earth", n:"바지락 칼국수", r:"따뜻한 멸치·조개 육수와 쫄깃한 면발이 마음을 편안히 눌러 줍니다.", t:"겉절이 김치 한 점과 함께 먹으면 완벽한 조합입니다.", m:["점심","저녁"] },
+  { e:"earth", n:"들깨 수제비", r:"고소하고 걸쭉한 들깨 국물이 쌀쌀하거나 지친 날 속을 포근히 채웁니다.", t:"뜨거우니 작은 앞접시에 덜어 천천히 음미하세요.", m:["점심","저녁"] },
+  { e:"earth", n:"멸치 잔치국수", r:"부담 없는 따뜻한 국물 한 그릇이 짧은 휴식처럼 속을 쉬게 해 줍니다.", t:"양념장은 반만 넣고 멸치 향을 먼저 느껴 보세요.", m:["아침","점심","저녁","야식"] },
+  { e:"earth", n:"버섯 영양 솥밥", r:"갓 지은 밥과 향긋한 버섯, 누룽지 숭늉까지 가장 균형 잡힌 한 끼입니다.", t:"마지막 누룽지 물이 소화를 부드럽게 도와줍니다.", m:["아침","점심","저녁"] },
+
+  // 금(金) 12종
+  { e:"metal", n:"수제 등심 돈까스", r:"바삭한 튀김옷과 깔끔한 고기 식감이 기분 좋은 결단력을 깨워 줍니다.", t:"양배추 샐러드를 먼저 먹으면 속이 훨씬 가볍습니다.", m:["점심","저녁"] },
+  { e:"metal", n:"고등어 숯불구이", r:"담백한 등푸른 생선과 흰쌀밥이 깔끔하고 건강한 에너지를 채웁니다.", t:"레몬즙과 무간장을 곁들이면 비린 맛 없이 산뜻합니다.", m:["아침","점심","저녁"] },
+  { e:"metal", n:"닭한마리 · 백숙", r:"자극 없이 맑은 국물과 부드러운 닭고기가 몸을 정갈하게 정돈합니다.", t:"부추·양배추 간장 소스에 찍어 먹으면 감칠맛이 납니다.", m:["점심","저녁"] },
+  { e:"metal", n:"나주 곰탕", r:"투명하고 담백한 고기 육수가 복잡한 머리를 맑게 정리해 줍니다.", t:"후추를 아주 살짝만 뿌려 깔끔한 향을 살리세요.", m:["아침","점심","저녁"] },
+  { e:"metal", n:"진한 콩국수", r:"고소한 백태 콩물이 자극 없이 속을 채우고 차분한 집중력을 줍니다.", t:"오이채와 깨소금이 시원한 식감을 더해 줍니다.", m:["점심","저녁"] },
+  { e:"metal", n:"들기름 두부구이 백반", r:"고소한 두부 단백질이 부담 없이 하루의 기초 체력을 받쳐 줍니다.", t:"양념간장은 찍어 먹는 편이 두부 향이 잘 살아납니다.", m:["아침","점심","저녁"] },
+  { e:"metal", n:"하얀 순두부찌개", r:"매운 양념 없이 맑게 끓인 순두부가 지친 위장을 부드럽게 달랩니다.", t:"계란 노른자를 살짝 터뜨려 고소함을 더해 보세요.", m:["아침","점심","저녁"] },
+  { e:"metal", n:"사골 떡만둣국", r:"담백한 국물과 속이 꽉 찬 만두가 든든하면서도 깔끔한 한 끼를 줍니다.", t:"김가루와 지단 고명을 얹어 따뜻하게 드세요.", m:["아침","점심","저녁"] },
+  { e:"metal", n:"양지 쌀국수", r:"향긋한 육수와 가벼운 쌀면이 속 더부룩함 없이 기운을 올려 줍니다.", t:"숙주를 듬뿍 넣고 라임을 살짝 짜 넣으면 개운합니다.", m:["점심","저녁"] },
+  { e:"metal", n:"모둠 초밥", r:"한 점씩 정갈하게 즐기는 초밥이 깔끔한 성취감과 만족감을 줍니다.", t:"흰살생선부터 붉은살 순서로 먹으면 맛의 결이 살아납니다.", m:["점심","저녁"] },
+  { e:"metal", n:"가쓰오부시 우동", r:"맑은 국물과 탱글한 면발이 부담 없는 속 편안함을 선사합니다.", t:"튀김 부스러기를 살짝 올려 식감 포인트를 주세요.", m:["점심","저녁","야식"] },
+  { e:"metal", n:"후라이드 · 오븐 치킨", r:"바삭하고 고소한 단백질이 고된 하루 끝에 확실한 보상이 되어 줍니다.", t:"치킨무와 탄산수 한 잔이면 끝맛이 깔끔합니다.", m:["저녁","야식"] },
+
+  // 수(水) 12종
+  { e:"water", n:"해물 파전", r:"풍부한 해물과 바삭한 반죽이 메마른 기분에 윤기와 여유를 더합니다.", t:"초간장에 양파 절임을 얹어 먹으면 느끼함이 없습니다.", m:["점심","저녁","야식"] },
+  { e:"water", n:"통영 굴국밥", r:"바다의 영양이 담긴 시원한 국물이 피로한 눈과 몸을 촉촉이 채웁니다.", t:"부추와 매생이를 곁들이면 깊은 바다 향이 살아납니다.", m:["아침","점심","저녁"] },
+  { e:"water", n:"시원한 알탕", r:"고소한 알·곤이와 칼칼한 해물 육수가 묵은 피로를 씻어 냅니다.", t:"미나리와 콩나물을 넉넉히 건져 함께 드세요.", m:["점심","저녁"] },
+  { e:"water", n:"동태찌개", r:"시원하고 깔끔한 생선 국물이 무거운 컨디션을 가볍게 풀어 줍니다.", t:"무와 두부에 국물이 배었을 때 가장 맛있습니다.", m:["점심","저녁"] },
+  { e:"water", n:"우럭 · 서더리 매운탕", r:"깊게 우러난 해물 국물이 차분한 회복과 깊은 만족감을 줍니다.", t:"수제비 사리 몇 조각을 넣으면 별미입니다.", m:["점심","저녁"] },
+  { e:"water", n:"콩나물 해물찜", r:"풍성한 해산물과 아삭한 콩나물이 지친 에너지에 생기를 채웁니다.", t:"와사비 간장에 살짝 찍어 해물 단맛을 느껴 보세요.", m:["저녁","야식"] },
+  { e:"water", n:"조개 칼국수", r:"시원한 조개 육수가 목과 속을 촉촉하게 적셔 주는 회복식입니다.", t:"청양고추는 취향껏 소량만 넣어 시원함을 살리세요.", m:["점심","저녁"] },
+  { e:"water", n:"신선 회덮밥", r:"탱글한 활어회와 야채가 가볍고 시원하게 에너지를 채워 줍니다.", t:"초장은 조금씩 나눠 넣어야 회 본연의 단맛이 삽니다.", m:["점심","저녁"] },
+  { e:"water", n:"포항식 물회", r:"새콤달콤 시원한 육수가 답답하고 열이 오른 컨디션을 식혀 줍니다.", t:"소면을 먼저 말고 남은 육수에 밥을 살짝 곁들이세요.", m:["점심","저녁"] },
+  { e:"water", n:"소고기 미역국", r:"부드러운 미역과 깊은 국물이 마음을 가장 따뜻하게 감싸 주는 한 끼입니다.", t:"들기름에 볶은 깊은 향을 느끼며 천천히 드세요.", m:["아침","점심","저녁"] },
+  { e:"water", n:"민물 장어구이", r:"기력이 크게 떨어진 날 깊은 원기 회복을 돕는 최고의 보양 궁합입니다.", t:"생강채와 부추를 곁들이면 소화가 훨씬 편안합니다.", m:["점심","저녁"] },
+  { e:"water", n:"벌교 꼬막비빔밥", r:"쫄깃한 꼬막과 향긋한 양념이 입맛 없는 날 숟가락을 멈추지 못하게 합니다.", t:"구운 김에 싸 먹으면 고소함과 바다 향이 어우러집니다.", m:["점심","저녁"] }
+];
+
+const MOODS = [
+  { id: "tired",  label: "피곤 · 충전 필요", boost: "earth" },
+  { id: "stress", label: "스트레스 · 화끈하게", boost: "fire" },
+  { id: "calm",   label: "속 편하게", boost: "earth" },
+  { id: "fresh",  label: "가볍게 · 산뜻하게", boost: "wood" },
+  { id: "clear",  label: "담백 · 깔끔하게", boost: "metal" },
+  { id: "recover",label: "기력 · 깊은 회복", boost: "water" }
+];
+const MEALS = ["아침", "점심", "저녁", "야식"];
+
+let selMood = "tired";
+let selMeal = "점심";
+let rerollSalt = 0;
+let lastResult = null;
+let pickedIdx = 0;
+
+function renderChips() {
+  document.getElementById("moodChips").innerHTML = MOODS.map(m =>
+    `<button type="button" class="chip ${selMood===m.id?'on':''}" onclick="selMood='${m.id}';renderChips()">${m.label}</button>`
+  ).join("");
+  document.getElementById("mealChips").innerHTML = MEALS.map(ml =>
+    `<button type="button" class="chip ${selMeal===ml?'on':''}" onclick="selMeal='${ml}';renderChips()">${ml}</button>`
+  ).join("");
+}
+
+function goScreen(n) {
+  [1, 2, 3].forEach(i => {
+    document.getElementById("scr-" + i).classList.toggle("active", i === n);
+    const st = document.getElementById("st-" + i);
+    st.className = "step" + (i === n ? " active" : (i < n ? " done" : ""));
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function hashNum(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return Math.abs(h);
+}
+
+function runMatch(salt) {
+  rerollSalt = salt;
+  const name = document.getElementById("uName").value.trim() || "오늘의 나";
+  const birth = document.getElementById("uBirth").value || "1990-05-15";
+  const today = new Date();
+  const todayISO = today.toISOString().slice(0, 10);
+  const elemKeys = ["wood", "fire", "earth", "metal", "water"];
+
+  // 생년월일 기운 + 오늘 일진 기운 + 컨디션 보완 기운 계산
+  const bHash = hashNum(birth);
+  const tHash = hashNum(todayISO);
+  const myElem = elemKeys[bHash % 5];
+  const dayElem = elemKeys[tHash % 5];
+  const moodObj = MOODS.find(m => m.id === selMood);
+  const needElem = moodObj.boost;
+  // 상생 보완 기운 (목->화->토->금->수->목)
+  const supportElem = elemKeys[(elemKeys.indexOf(myElem) + 1) % 5];
+
+  // 오행 밸런스 막대 점수
+  const scores = {};
+  elemKeys.forEach((ek, i) => {
+    let v = 42 + ((bHash + tHash + i * 17) % 38);
+    if (ek === myElem) v += 14;
+    if (ek === dayElem) v += 10;
+    if (ek === needElem) v = Math.max(30, v - 18); // 부족해서 채워야 할 기운 강조
+    scores[ek] = Math.min(98, v);
+  });
+
+  // 60종 중 시간대 + 기운 적합도 점수화 후 3가지 선정
+  const seed = hashNum(`${birth}|${todayISO}|${selMood}|${selMeal}|${salt}`);
+  const ranked = FOODS_60.map((f, idx) => {
+    let sc = 72;
+    if (f.e === needElem) sc += 16;
+    if (f.e === supportElem) sc += 9;
+    if (f.m.includes(selMeal)) sc += 7;
+    const jitter = ((seed + idx * 31) % 11) - 5;
+    sc = Math.min(99, Math.max(76, sc + jitter));
+    return { ...f, score: sc, sortKey: sc * 100 + ((seed + idx * 97) % 99) };
+  }).sort((a, b) => b.sortKey - a.sortKey);
+
+  // 1위는 필요 기운 최상위, 2위는 상생/다양성, 3위는 분위기 전환
+  const picks = [];
+  const usedNames = new Set();
+  for (const item of ranked) {
+    if (usedNames.has(item.n)) continue;
+    if (picks.length === 1 && item.e === picks[0].e && ranked.some(x => x.e !== picks[0].e && !usedNames.has(x.n))) continue;
+    picks.push(item);
+    usedNames.add(item.n);
+    if (picks.length === 3) break;
+  }
+  picks[0].score = Math.max(94, picks[0].score);
+  picks[1].score = Math.min(picks[0].score - 2, Math.max(89, picks[1].score));
+  picks[2].score = Math.min(picks[1].score - 2, Math.max(85, picks[2].score));
+
+  pickedIdx = 0;
+  lastResult = { name, birth, todayISO, myElem, dayElem, needElem, scores, picks, moodLabel: moodObj.label, meal: selMeal };
+  renderResults();
+  goScreen(2);
+}
+
+function reroll() { runMatch(rerollSalt + 1); }
+
+function renderResults() {
+  const r = lastResult;
+  const eNeed = ELEMS[r.needElem];
+  document.getElementById("todayLabel").textContent = `${r.todayISO} · ${r.name}님의 ${r.meal} 궁합`;
+  document.getElementById("elemSummary").textContent = `내 기운 ${ELEMS[r.myElem].k} × 오늘 ${ELEMS[r.dayElem].k} → ${eNeed.k} 채우기`;
+  const nb = document.getElementById("needBadge");
+  nb.textContent = eNeed.label;
+  nb.style.background = eNeed.color;
+
+  document.getElementById("elemBars").innerHTML = Object.keys(ELEMS).map(ek => `
+    <div class="ebar">
+      <div>${ELEMS[ek].k}</div>
+      <div class="ebar-track"><div class="ebar-fill" style="width:${r.scores[ek]}%;background:${ELEMS[ek].color}"></div></div>
+    </div>
+  `).join("");
+
+  const ranks = ["1위 · 오늘의 찰떡 궁합", "2위 · 기운 밸런스 추천", "3위 · 산뜻한 기분 전환"];
+  document.getElementById("foodList").innerHTML = r.picks.map((f, i) => {
+    const el = ELEMS[f.e];
+    return `
+      <div class="food-card ${i === pickedIdx ? 'picked' : ''}" onclick="pickedIdx=${i};renderResults()">
+        <div class="fc-top">
+          <span class="fc-rank">${ranks[i]}${i === pickedIdx ? ' ✓ 선택됨' : ''}</span>
+          <span class="fc-score" style="color:${el.color}">${f.score}점</span>
+        </div>
+        <div class="fc-name">
+          <span>${f.n}</span>
+          <span class="elem-badge" style="background:${el.color};font-size:11px;padding:2px 8px;">${el.k}</span>
+        </div>
+        <div class="fc-reason">${f.r}</div>
+        <div class="fc-tip">꿀팁 · ${f.t}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function goShare() {
+  drawShareCard();
+  goScreen(3);
+}
+
+function wrapText(ctx, text, x, y, maxW, lineH) {
+  let line = "";
+  let cy = y;
+  for (const ch of text) {
+    const test = line + ch;
+    if (ctx.measureText(test).width > maxW && line) {
+      ctx.fillText(line, x, cy);
+      line = ch;
+      cy += lineH;
+    } else line = test;
+  }
+  if (line) ctx.fillText(line, x, cy);
+  return cy;
+}
+
+function drawShareCard() {
+  const r = lastResult;
+  const mainFood = r.picks[pickedIdx];
+  const eInfo = ELEMS[mainFood.e];
+  const cv = document.getElementById("shareCanvas");
+  const ctx = cv.getContext("2d");
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+  grad.addColorStop(0, "#141923");
+  grad.addColorStop(1, "#1e2736");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1080, 1350);
+
+  // Outer frame
+  ctx.strokeStyle = "rgba(255,255,255,0.16)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(52, 52, 976, 1246);
+
+  // Top header
+  ctx.fillStyle = eInfo.color;
+  ctx.font = "700 30px 'Noto Sans CJK KR', sans-serif";
+  ctx.fillText(`오늘의 음식궁합 60 · ${r.todayISO}`, 96, 132);
+
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.font = "500 32px 'Noto Sans CJK KR', sans-serif";
+  ctx.fillText(`${r.name}님의 ${r.meal} 궁합 결과 (${r.moodLabel})`, 96, 192);
+
+  // Main food pill + big title
+  ctx.fillStyle = eInfo.color;
+  ctx.beginPath(); ctx.roundRect(96, 240, 260, 56, 28); ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "700 28px 'Noto Sans CJK KR', sans-serif";
+  ctx.fillText(`${eInfo.k} · 궁합 ${mainFood.score}점`, 124, 278);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 84px 'Noto Sans CJK KR', sans-serif";
+  ctx.fillText(mainFood.n, 96, 404);
+
+  // Divider
+  ctx.fillStyle = eInfo.color;
+  ctx.fillRect(96, 444, 140, 8);
+
+  // Reason & Tip card
+  ctx.fillStyle = "rgba(255,255,255,0.07)";
+  ctx.beginPath(); ctx.roundRect(96, 490, 888, 280, 24); ctx.fill();
+
+  ctx.fillStyle = "#f4f6fa";
+  ctx.font = "600 34px 'Noto Sans CJK KR', sans-serif";
+  wrapText(ctx, mainFood.r, 134, 564, 810, 50);
+
+  ctx.fillStyle = "#a5b2c7";
+  ctx.font = "500 28px 'Noto Sans CJK KR', sans-serif";
+  wrapText(ctx, `TIP · ${mainFood.t}`, 134, 696, 810, 42);
+
+  // Top 3 summary box
+  ctx.fillStyle = "rgba(255,255,255,0.05)";
+  ctx.beginPath(); ctx.roundRect(96, 812, 888, 340, 24); ctx.fill();
+
+  ctx.fillStyle = "#a5b2c7";
+  ctx.font = "700 26px 'Noto Sans CJK KR', sans-serif";
+  ctx.fillText("오늘의 추천 음식 TOP 3", 134, 872);
+
+  r.picks.forEach((f, idx) => {
+    const y = 948 + idx * 82;
+    const isSel = idx === pickedIdx;
+    ctx.fillStyle = isSel ? eInfo.color : "rgba(255,255,255,0.6)";
+    ctx.font = "800 32px 'Noto Sans CJK KR', sans-serif";
+    ctx.fillText(`${idx + 1}.`, 134, y);
+    ctx.fillStyle = isSel ? "#ffffff" : "rgba(255,255,255,0.82)";
+    ctx.fillText(`${f.n} (${ELEMS[f.e].k})`, 188, y);
+    ctx.fillStyle = isSel ? eInfo.color : "#94a3b8";
+    ctx.fillText(`${f.score}점`, 840, y);
+  });
+
+  // Footer
+  ctx.fillStyle = "rgba(255,255,255,0.48)";
+  ctx.font = "500 24px 'Noto Sans CJK KR', sans-serif";
+  ctx.fillText(`내 기운 ${ELEMS[r.myElem].k} × 오늘 ${ELEMS[r.dayElem].k} · 음식 60종 오행 밸런스`, 96, 1236);
+}
+
+function downloadPng() {
+  const a = document.createElement("a");
+  a.href = document.getElementById("shareCanvas").toDataURL("image/png");
+  a.download = `오늘의-음식궁합-${lastResult.todayISO}.png`;
+  a.click();
+}
+
+function copyShareText() {
+  const r = lastResult;
+  const f = r.picks[pickedIdx];
+  const txt = `[오늘의 음식궁합 · ${r.todayISO}]\n${r.name}님의 ${r.meal} 1위 추천: ${f.n} (${ELEMS[f.e].k}, ${f.score}점)\n\n• 추천 이유: ${f.r}\n• 꿀팁: ${f.t}\n\n오늘의 TOP 3: ${r.picks.map((x,i)=>`${i+1}) ${x.n}(${x.score}점)`).join(" · ")}`;
+  const btn = document.getElementById("copyTxtBtn");
+  navigator.clipboard.writeText(txt).then(() => {
+    btn.textContent = "복사 완료!";
+    setTimeout(() => btn.textContent = "카톡 텍스트 복사", 1400);
+  });
+}
+
+function openDex() {
+  const body = document.getElementById("dexBody");
+  body.innerHTML = Object.keys(ELEMS).map(ek => {
+    const items = FOODS_60.filter(f => f.e === ek);
+    return `<div class="dex-group">
+      <div><span class="elem-badge" style="background:${ELEMS[ek].color}">${ELEMS[ek].k} · ${items.length}종</span></div>
+      <div class="dex-chips">${items.map(f => `<span class="dex-chip">${f.n}</span>`).join("")}</div>
+    </div>`;
+  }).join("");
+  document.getElementById("dexDialog").showModal();
+}
+
+renderChips();
+</script>
+</body>
+</html>

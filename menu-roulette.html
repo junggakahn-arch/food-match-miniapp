@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>오늘의 메뉴 룰렛 — 1초 결정 원판</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg-l: #f3f5f8; --bg-d: #10141a;
+    --card-l: #ffffff; --card-d: #181e27;
+    --sub-l: #eaeff5; --sub-d: #222a36;
+    --ink-l: #191f28; --ink-d: #eff2f7;
+    --muted-l: #6b7684; --muted-d: #9aa5b5;
+    --border-l: #e2e8f0; --border-d: #2b3444;
+    --brand-l: #3182f6; --brand-d: #5c9dff;
+    --bg: var(--bg-l); --card: var(--card-l); --sub: var(--sub-l);
+    --ink: var(--ink-l); --muted: var(--muted-l); --border: var(--border-l); --brand: var(--brand-l);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: var(--bg-d); --card: var(--card-d); --sub: var(--sub-d);
+      --ink: var(--ink-d); --muted: var(--muted-d); --border: var(--border-d); --brand: var(--brand-d);
+    }
+  }
+  @supports (color: light-dark(white, black)) {
+    :root {
+      --bg: light-dark(var(--bg-l), var(--bg-d));
+      --card: light-dark(var(--card-l), var(--card-d));
+      --sub: light-dark(var(--sub-l), var(--sub-d));
+      --ink: light-dark(var(--ink-l), var(--ink-d));
+      --muted: light-dark(var(--muted-l), var(--muted-d));
+      --border: light-dark(var(--border-l), var(--border-d));
+      --brand: light-dark(var(--brand-l), var(--brand-d));
+    }
+  }
+  html { accent-color: var(--brand); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100dvh; background: var(--bg); color: var(--ink);
+    font-family: "Noto Sans CJK KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.55;
+  }
+  .app { max-width: 500px; margin: 0 auto; padding: 16px 16px 44px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .brand-title { font-size: 15px; font-weight: 800; }
+  .pill-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 10px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: inherit; text-decoration: none;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+    padding: 20px; margin-bottom: 14px;
+  }
+  .preset-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+  .chip {
+    background: var(--sub); border: 1.5px solid transparent; color: var(--ink);
+    padding: 7px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; font-family: inherit; white-space: nowrap;
+  }
+  .chip.on { border-color: var(--brand); color: var(--brand); background: color-mix(in srgb, var(--brand) 14%, var(--card)); }
+  .wheel-stage { position: relative; width: 100%; max-width: 340px; margin: 6px auto 16px; }
+  .pointer {
+    position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent;
+    border-top: 24px solid #e8524a; z-index: 5; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.28));
+  }
+  canvas { width: 100%; height: auto; aspect-ratio: 1; display: block; }
+  .result-box {
+    text-align: center; background: var(--sub); border-radius: 14px; padding: 14px; margin-bottom: 14px;
+  }
+  .res-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .res-name { font-size: 24px; font-weight: 800; margin-top: 2px; color: var(--brand); }
+  .cta {
+    width: 100%; background: var(--brand); color: #fff; border: 0;
+    padding: 15px; border-radius: 14px; font-size: 16px; font-weight: 800;
+    cursor: pointer; font-family: inherit;
+  }
+  .cta:disabled { opacity: 0.55; cursor: wait; }
+  .btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .cta-sub {
+    background: var(--sub); color: var(--ink); border: 1px solid var(--border);
+    padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .add-row { display: flex; gap: 6px; margin-bottom: 10px; }
+  input[type="text"] {
+    flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--ink); font-size: 14px; font-family: inherit;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--sub); padding: 6px 10px; border-radius: 10px; font-size: 13px; font-weight: 600;
+  }
+  .tag button { background: transparent; border: 0; color: var(--muted); cursor: pointer; padding: 0; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand-title">오늘의 메뉴 룰렛</div>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="pill-btn" id="soundBtn" onclick="toggleSound()">소리 ON</button>
+      <a href="./food-match.html" class="pill-btn">← 음식궁합 60</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="preset-row" id="presets"></div>
+
+    <div class="wheel-stage">
+      <div class="pointer" aria-hidden="true"></div>
+      <canvas id="wheel" width="680" height="680"></canvas>
+    </div>
+
+    <div class="result-box" aria-live="polite">
+      <div class="res-lbl">오늘의 당첨 메뉴</div>
+      <div class="res-name" id="winnerText">룰렛을 돌려 주세요!</div>
+    </div>
+
+    <button type="button" class="cta" id="spinBtn" onclick="spin()">룰렛 돌리기</button>
+    <div class="btn-pair">
+      <button type="button" class="cta-sub" id="copyBtn" onclick="copyWinner()">카톡 결과 복사</button>
+      <button type="button" class="cta-sub" onclick="shuffleItems()">항목 순서 섞기</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:14px;font-weight:800;margin-bottom:10px;">메뉴 편집 (<span id="itemCnt">0</span>개)</div>
+    <div class="add-row">
+      <input id="newItem" type="text" placeholder="직접 메뉴 추가 (예: 순대국밥)" onkeydown="if(event.key==='Enter')addItem()" />
+      <button type="button" class="cta-sub" style="padding:10px 14px;" onclick="addItem()">추가</button>
+    </div>
+    <div class="tags" id="tagList"></div>
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  lunch:  { label: "직장인 점심", items: ["김치찌개", "돈까스", "제육볶음", "순대국밥", "칼국수", "비빔밥", "쌀국수", "초밥"] },
+  korean: { label: "한식·국밥",   items: ["된장찌개", "설렁탕", "갈비탕", "육개장", "순두부찌개", "고등어구이", "쌈밥", "솥밥"] },
+  noodle: { label: "면 요리",     items: ["물냉면", "판메밀", "바지락칼국수", "짬뽕", "돈코츠라멘", "우동", "잔치국수", "파스타"] },
+  asian:  { label: "중식·일식",   items: ["짜장면", "짬뽕", "마라탕", "초밥", "돈까스", "카레라이스", "라멘", "우동"] },
+  solo:   { label: "혼밥·가성비", items: ["김밥·라면", "제육덮밥", "순대국밥", "국물떡볶이", "오므라이스", "포케", "잔치국수", "돈까스"] },
+  night:  { label: "야식·회식",   items: ["치킨", "삼겹살", "국물떡볶이", "해물파전", "족발·보쌈", "쭈꾸미볶음", "마라탕", "감자탕"] }
+};
+const COLORS = ["#3182f6", "#20a065", "#f08c2b", "#e8524a", "#7c5ce6", "#169c9c", "#d95b96", "#4b6584"];
+
+let activePreset = "lunch";
+let items = [...PRESETS.lunch.items];
+let angle = 0;
+let spinning = false;
+let soundOn = true;
+let lastWinner = "";
+let audioCtx = null;
+
+function playTick(freq = 640, dur = 0.03) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur + 0.01);
+  } catch (e) {}
+}
+
+function playWin() {
+  if (!soundOn) return;
+  [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTick(f, 0.16), i * 80));
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById("soundBtn").textContent = soundOn ? "소리 ON" : "소리 OFF";
+}
+
+function renderPresets() {
+  document.getElementById("presets").innerHTML = Object.entries(PRESETS).map(([k, v]) =>
+    `<button type="button" class="chip ${activePreset===k?'on':''}" onclick="pickPreset('${k}')">${v.label}</button>`
+  ).join("");
+}
+
+function pickPreset(k) {
+  if (spinning) return;
+  activePreset = k;
+  items = [...PRESETS[k].items];
+  renderPresets(); renderTags(); drawWheel();
+}
+
+function renderTags() {
+  document.getElementById("itemCnt").textContent = items.length;
+  document.getElementById("tagList").innerHTML = items.map((t, i) =>
+    `<span class="tag">${t.replace(/</g, "&lt;")}${items.length > 2 ? `<button type="button" onclick="removeItem(${i})">✕</button>` : ""}</span>`
+  ).join("");
+}
+
+function addItem() {
+  const inp = document.getElementById("newItem");
+  const v = inp.value.trim();
+  if (!v || items.length >= 16) return;
+  items.push(v); inp.value = "";
+  renderTags(); drawWheel();
+}
+function removeItem(i) { if (spinning || items.length <= 2) return; items.splice(i, 1); renderTags(); drawWheel(); }
+function shuffleItems() {
+  if (spinning) return;
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  renderTags(); drawWheel();
+}
+
+function drawWheel() {
+  const cv = document.getElementById("wheel");
+  const ctx = cv.getContext("2d");
+  const cx = cv.width / 2, cy = cv.height / 2, r = cx - 16;
+  const n = items.length;
+  const arc = (Math.PI * 2) / n;
+
+  ctx.clearRect(0, 0, cv.width, cv.height);
+
+  // Outer rim
+  ctx.beginPath(); ctx.arc(cx, cy, r + 10, 0, Math.PI * 2);
+  ctx.fillStyle = "#1e2530"; ctx.fill();
+
+  for (let i = 0; i < n; i++) {
+    const start = angle + i * arc - Math.PI / 2;
+    const end = start + arc;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, start, end); ctx.closePath();
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + arc / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = n > 10 ? "700 24px 'Noto Sans CJK KR', sans-serif" : "800 30px 'Noto Sans CJK KR', sans-serif";
+    ctx.fillText(items[i], r - 30, 10);
+    ctx.restore();
+  }
+
+  // Center hub
+  ctx.beginPath(); ctx.arc(cx, cy, 48, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.strokeStyle = "#1e2530"; ctx.lineWidth = 6; ctx.stroke();
+  ctx.fillStyle = "#191f28";
+  ctx.font = "800 22px 'Noto Sans CJK KR', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("GO", cx, cy + 8);
+}
+
+function spin() {
+  if (spinning || items.length < 2) return;
+  spinning = true;
+  document.getElementById("spinBtn").disabled = true;
+  document.getElementById("winnerText").textContent = "돌아가는 중...";
+
+  const startAngle = angle;
+  const extraSpins = (5 + Math.random() * 3) * Math.PI * 2;
+  const duration = 3800;
+  const t0 = performance.now();
+  const n = items.length;
+  const arc = (Math.PI * 2) / n;
+  let lastSlice = -1;
+
+  function frame(now) {
+    const p = Math.min(1, (now - t0) / duration);
+    const eased = 1 - Math.pow(1 - p, 4);
+    angle = startAngle + extraSpins * eased;
+    drawWheel();
+
+    // Pointer is at top (-PI/2), slice index under pointer:
+    const norm = ((-angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const slice = Math.floor(norm / arc) % n;
+    if (slice !== lastSlice) {
+      playTick(540 + (slice % 4) * 50, 0.025);
+      lastSlice = slice;
+    }
+
+    if (p < 1) requestAnimationFrame(frame);
+    else {
+      spinning = false;
+      document.getElementById("spinBtn").disabled = false;
+      lastWinner = items[slice];
+      document.getElementById("winnerText").textContent = `🎉 ${lastWinner}`;
+      playWin();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function copyWinner() {
+  const txt = lastWinner
+    ? `[오늘의 메뉴 룰렛 결과]\n당첨 메뉴: ${lastWinner}\n(후보: ${items.join(", ")})`
+    : `[오늘의 메뉴 룰렛 후보]\n${items.join(", ")}`;
+  const btn = document.getElementById("copyBtn");
+  navigator.clipboard.writeText(txt).then(() => {
+    btn.textContent = "복사 완료!";
+    setTimeout(() => btn.textContent = "카톡 결과 복사", 1400);
+  });
+}
+
+renderPresets();
+renderTags();
+drawWheel();
+</script>
+</body>
+</html>
